@@ -321,6 +321,9 @@ function Navigation() {
               <span className="navigation-label" data-adaptive-contrast>{item.label}</span>
             </a>
           ))}
+          <a className="liquid-nav-link" href="/quant/" title="Quant system canvas">
+            <span className="navigation-label" data-adaptive-contrast>Quant</span>
+          </a>
         </div>
 
         <nav className="social-navigation liquid-glass" aria-label="Contact links">
@@ -380,6 +383,14 @@ function Navigation() {
               {item.label}
             </a>
           ))}
+          <a
+            className="mobile-menu-link"
+            href="/quant/"
+            style={{ transitionDelay: menuOpen ? `${100 + navigationItems.length * 50}ms` : '0ms' }}
+            tabIndex={menuOpen ? 0 : -1}
+          >
+            Quant
+          </a>
         </nav>
       </div>
     </>
