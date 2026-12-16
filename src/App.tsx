@@ -9,55 +9,49 @@ import {
   type ReactNode,
 } from 'react'
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from 'framer-motion'
-import { ArrowUpRight, Github, Linkedin, Mail, Menu, X } from 'lucide-react'
+import { ArrowUpRight, BrainCircuit, CloudCog, Code2, Github, Linkedin, Mail, MapPinned, Menu, Smartphone, X } from 'lucide-react'
 
+// Screens from the Roof Replacement and Bathroom Designer projects.
 const marqueeImages = [
-  'https://motionsites.ai/assets/hero-space-voyage-preview-eECLH3Yc.gif',
-  'https://motionsites.ai/assets/hero-codenest-preview-Cgppc2qV.gif',
-  'https://motionsites.ai/assets/hero-vex-ventures-preview-BczMFIiw.gif',
-  'https://motionsites.ai/assets/hero-stellar-ai-v2-preview-DjvxjG3C.gif',
-  'https://motionsites.ai/assets/hero-asme-preview-B_nGDnTP.gif',
-  'https://motionsites.ai/assets/hero-transform-data-preview-Cx5OU29N.gif',
-  'https://motionsites.ai/assets/hero-vitara-preview-Cjz2QYyU.gif',
-  'https://motionsites.ai/assets/hero-terra-preview-BFjrCr7T.gif',
-  'https://motionsites.ai/assets/hero-skyelite-preview-DHaZIgUv.gif',
-  'https://motionsites.ai/assets/hero-aethera-preview-DknSlcTa.gif',
-  'https://motionsites.ai/assets/hero-designpro-preview-D8c5_een.gif',
-  'https://motionsites.ai/assets/hero-stellar-ai-preview-D3HL6bw1.gif',
-  'https://motionsites.ai/assets/hero-xportfolio-preview-D4A8maiC.gif',
-  'https://motionsites.ai/assets/hero-orbit-web3-preview-BXt4OttD.gif',
-  'https://motionsites.ai/assets/hero-nexora-preview-cx5HmUgo.gif',
-  'https://motionsites.ai/assets/hero-evr-ventures-preview-DZxeVFEX.gif',
-  'https://motionsites.ai/assets/hero-planet-orbit-preview-DWAP8Z1P.gif',
-  'https://motionsites.ai/assets/hero-new-era-preview-CocuDUm9.gif',
-  'https://motionsites.ai/assets/hero-wealth-preview-B70idl_u.gif',
-  'https://motionsites.ai/assets/hero-luminex-preview-CxOP7ce6.gif',
-  'https://motionsites.ai/assets/hero-celestia-preview-0yO3jXO8.gif',
+  '/assets/project-04c.webp',
+  '/assets/project-05c.webp',
+  '/assets/marquee-bath-setout.webp',
+  '/assets/project-04a.webp',
+  '/assets/project-05b.webp',
+  '/assets/marquee-bath-costs.webp',
+  '/assets/project-04b.webp',
+  '/assets/project-05a.webp',
+  '/assets/marquee-bath-unfolded.webp',
 ]
 
 const services = [
   {
     name: 'Programming Languages',
+    icon: Code2,
     description:
       'Working confidently across Python, Java, C, and SQL to build application logic, data workflows, backend services, and dependable software systems.',
   },
   {
     name: 'iOS Development',
+    icon: Smartphone,
     description:
       'Building intuitive, production-minded iOS experiences with SwiftUI, SwiftData, thoughtful interaction design, and reliable local data flows.',
   },
   {
     name: 'AI Product Engineering',
+    icon: BrainCircuit,
     description:
       'Turning AI capabilities into focused product features for investment intelligence, travel planning, discovery, and personal knowledge workflows.',
   },
   {
     name: 'Cloud Backends',
+    icon: CloudCog,
     description:
       'Creating Python services and REST APIs that connect mobile clients to cloud-hosted analysis, real-time information, and durable product logic.',
   },
   {
     name: 'Location Experiences',
+    icon: MapPinned,
     description:
       'Designing context-aware journeys with Mapbox, background location tracking, travel history, discovery, and personalised collections.',
   },
@@ -66,8 +60,8 @@ const services = [
 const navigationItems = [
   { label: 'Intro', id: 'home' },
   { label: 'About', id: 'about' },
-  { label: 'Projects', id: 'projects' },
   { label: 'Skills', id: 'expertise' },
+  { label: 'Projects', id: 'projects' },
 ]
 
 const projects = [
@@ -117,9 +111,23 @@ function scrollToSection(id: string) {
   }
 }
 
+// The section crossing a line 35% down the viewport, matching the observer's band.
+function sectionAtReadingLine() {
+  const line = window.innerHeight * 0.35
+  let current = navigationItems[0].id
+  for (const item of navigationItems) {
+    const section = document.getElementById(item.id)
+    if (section && section.getBoundingClientRect().top <= line) current = item.id
+  }
+  return current
+}
+
 function Navigation() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
+  // While a nav click scrolls the page, keep the pill on the clicked item instead of following every section passed on the way.
+  const clickScrollLock = useRef(false)
+  const clickScrollTimer = useRef(0)
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
@@ -135,6 +143,7 @@ function Navigation() {
 
     const observer = new IntersectionObserver(
       (entries) => {
+        if (clickScrollLock.current) return
         const visibleSection = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
@@ -288,9 +297,32 @@ function Navigation() {
     return () => window.cancelAnimationFrame(animationFrame)
   }, [])
 
+  useEffect(() => {
+    // Release the lock once the page has stopped scrolling, then settle on wherever it actually landed.
+    const onScroll = () => {
+      if (!clickScrollLock.current) return
+      window.clearTimeout(clickScrollTimer.current)
+      clickScrollTimer.current = window.setTimeout(() => {
+        clickScrollLock.current = false
+        setActiveSection(sectionAtReadingLine())
+      }, 180)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.clearTimeout(clickScrollTimer.current)
+    }
+  }, [])
+
   const navigateTo = (id: string) => (event: ReactMouseEvent<HTMLAnchorElement>) => {
     setMenuOpen(false)
     setActiveSection(id)
+    clickScrollLock.current = true
+    window.clearTimeout(clickScrollTimer.current)
+    // Covers a click on the section the page is already at, where no scroll event follows.
+    clickScrollTimer.current = window.setTimeout(() => {
+      clickScrollLock.current = false
+    }, 400)
     scrollToSection(id)(event)
   }
 
@@ -531,6 +563,7 @@ function HeroSection() {
   return (
     <section ref={heroRef} className="relative flex h-screen min-h-[680px] flex-col overflow-x-clip" id="home">
       <MouseScrubMannequin />
+      <div className="hero-bottom-fade" aria-hidden="true" />
       <motion.div className="hero-scroll-blackout" style={{ opacity: blackoutOpacity }} aria-hidden="true" />
       <Navigation />
 
@@ -578,7 +611,7 @@ function MarqueeRow({ images, direction, offset }: { images: string[]; direction
       {repeated.map((src, index) => (
         <img
           key={`${src}-${index}`}
-          className="h-[270px] w-[420px] flex-none rounded-2xl object-cover"
+          className="h-[270px] w-[420px] flex-none rounded-2xl bg-[#171717] object-cover"
           src={src}
           alt=""
           loading="lazy"
@@ -616,8 +649,8 @@ function MarqueeSection() {
   return (
     <section ref={sectionRef} className="overflow-hidden bg-[#0C0C0C] pb-10 pt-24 sm:pt-32 md:pt-40" aria-label="Selected visual work">
       <div className="flex flex-col gap-3">
-        <MarqueeRow images={marqueeImages.slice(0, 11)} direction="right" offset={offset} />
-        <MarqueeRow images={marqueeImages.slice(11)} direction="left" offset={offset} />
+        <MarqueeRow images={marqueeImages} direction="right" offset={offset} />
+        <MarqueeRow images={[...marqueeImages.slice(5), ...marqueeImages.slice(0, 5)]} direction="left" offset={offset} />
       </div>
     </section>
   )
@@ -700,17 +733,22 @@ function AboutSection() {
 
 function ExpertiseSection() {
   return (
-    <section id="expertise" className="scroll-mt-24 rounded-t-[40px] bg-white px-5 py-20 text-[#0C0C0C] sm:rounded-t-[50px] sm:px-8 sm:py-24 md:rounded-t-[60px] md:px-10 md:py-32">
+    <section id="expertise" className="scroll-mt-24 rounded-t-[40px] bg-white px-5 pb-28 pt-20 text-[#0C0C0C] sm:rounded-t-[50px] sm:px-8 sm:pb-32 sm:pt-24 md:rounded-t-[60px] md:px-10 md:pb-40 md:pt-32">
       <div className="mx-auto max-w-[1700px]">
         <FadeIn as="h2" y={40} className="mb-16 text-center text-[clamp(3rem,12vw,160px)] font-black uppercase leading-none tracking-tight sm:mb-20 md:mb-28">
           Expertise
         </FadeIn>
         <div className="mx-auto max-w-5xl border-b border-[rgba(12,12,12,0.15)]">
           {services.map((service, index) => (
-            <FadeIn key={service.name} delay={index * 0.1} className="grid grid-cols-[0.32fr_0.68fr] gap-5 border-t border-[rgba(12,12,12,0.15)] py-8 sm:gap-8 sm:py-10 md:gap-12 md:py-12">
+            <FadeIn key={service.name} delay={index * 0.1} className="expertise-row grid grid-cols-[0.32fr_0.68fr] gap-5 border-t border-[rgba(12,12,12,0.15)] py-8 sm:gap-8 sm:py-10 md:gap-12 md:py-12">
               <span className="text-[clamp(3rem,10vw,140px)] font-black leading-none">{String(index + 1).padStart(2, '0')}</span>
               <div className="flex flex-col justify-center gap-3 sm:gap-4">
-                <h3 className="text-[clamp(1rem,2.2vw,2.1rem)] font-medium uppercase">{service.name}</h3>
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <span className="expertise-icon" aria-hidden="true">
+                    <service.icon strokeWidth={1.7} />
+                  </span>
+                  <h3 className="text-[clamp(1rem,2.2vw,2.1rem)] font-medium uppercase">{service.name}</h3>
+                </div>
                 <p className="max-w-2xl text-[clamp(0.85rem,1.6vw,1.25rem)] font-light leading-relaxed opacity-60">{service.description}</p>
               </div>
             </FadeIn>
@@ -777,7 +815,7 @@ function ProjectsSection() {
   })
 
   return (
-    <section id="projects" className="relative z-10 -mt-10 rounded-t-[40px] bg-[#0C0C0C] px-5 pb-20 pt-20 sm:-mt-12 sm:rounded-t-[50px] sm:px-8 sm:pt-24 md:-mt-14 md:rounded-t-[60px] md:px-10 md:pb-32 md:pt-32">
+    <section id="projects" className="relative z-10 -mt-10 rounded-t-[40px] bg-[#0C0C0C] px-5 pb-10 pt-20 sm:-mt-12 sm:rounded-t-[50px] sm:px-8 sm:pt-24 md:-mt-14 md:rounded-t-[60px] md:px-10 md:pb-14 md:pt-32">
       <div className="mx-auto max-w-[1700px]">
         <FadeIn as="h2" y={40} className="hero-heading mb-16 text-center text-[clamp(3rem,12vw,160px)] font-black uppercase leading-none tracking-tight sm:mb-20 md:mb-28">
           Project
@@ -796,7 +834,7 @@ function ContactFooter() {
   return (
     <section className="bg-[#0C0C0C] px-5 sm:px-8 md:px-10">
       <div className="mx-auto max-w-[1700px]">
-        <footer id="contact" className="relative z-30 flex min-h-[300px] scroll-mt-24 flex-col justify-end gap-8 border-t border-white/15 pb-8 pt-16 text-[#D7E2EA] sm:min-h-[360px] sm:flex-row sm:items-end sm:justify-between">
+        <footer id="contact" className="relative z-30 flex scroll-mt-24 flex-col gap-4 border-t border-white/15 py-6 text-[#D7E2EA] sm:flex-row sm:items-end sm:justify-between sm:py-7">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] opacity-50">Jiajun Cui / Chris</p>
             <p className="mt-2 text-xl font-light">Software Engineering · iOS · AI</p>
@@ -830,8 +868,8 @@ function App() {
       <HeroSection />
       <MarqueeSection />
       <AboutSection />
-      <ProjectsSection />
       <ExpertiseSection />
+      <ProjectsSection />
       <ContactFooter />
     </main>
   )
